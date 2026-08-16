@@ -2,6 +2,10 @@
 
 A self-resolving binary prediction market on [Ritual Chain](https://docs.ritualfoundation.org).
 
+**[Open the interactive demo](https://annadd-coder.github.io/ritual-chain-workshop-2/)** — a
+network-independent visual walkthrough of markets, demo bets, and autonomous resolution. It is
+explicitly labelled as demo mode while Ritual's public testnet is unavailable.
+
 Create a market like _"Will ETH/USD be at least $4,000 when this market resolves?"_, stake native
 RITUAL on YES or NO, and watch it settle itself. When the betting window closes, **nobody presses a
 resolve button and no backend cron job runs**. The Ritual Scheduler wakes the contract at a block
