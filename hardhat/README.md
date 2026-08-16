@@ -39,3 +39,15 @@ PREDICT_ADDRESS=0x... npx hardhat run scripts/fund.ts
 
 Tests run entirely against mocks — `vm.etch` puts the mock runtime code at the canonical Ritual
 addresses — so no network access or funded account is needed.
+
+## Local Setup Notes
+
+This project includes mixed runtime scripts:
+
+- Hardhat scripts → `npx hardhat run`
+- E2E tests → require `tsx` runtime
+
+If tsx is not installed:
+
+```bash
+npm install -g tsx
