@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Ritual Predict — a visual demo of an autonomous prediction market powered by Ritual Chain."
+    />
+    <meta name="theme-color" content="#09090b" />
+    <title>Ritual Predict — Autonomous prediction markets</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="ambient ambient-one" aria-hidden="true"></div>
+    <div class="ambient ambient-two" aria-hidden="true"></div>
+
+    <header class="site-header">
+      <a class="brand" href="#top" aria-label="Ritual Predict home">
+        <span class="brand-mark" aria-hidden="true">
+          <span></span><span></span><span></span>
+        </span>
+        <span>Ritual<span class="brand-muted">Predict</span></span>
+      </a>
+
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#markets">Markets</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="https://github.com/Annadd-coder/ritual-chain-workshop-2" target="_blank" rel="noreferrer">
+          GitHub <span aria-hidden="true">↗</span>
+        </a>
+      </nav>
+
+      <button class="button button-ghost wallet-button" id="wallet-button" type="button">
+        <span class="status-dot" aria-hidden="true"></span>
+        Connect wallet
+      </button>
+    </header>
+
+    <main id="top">
+      <section class="hero shell" aria-labelledby="hero-title">
+        <div class="eyebrow-row">
+          <span class="eyebrow"><span class="pulse-dot"></span> Built on Ritual Chain</span>
+          <button class="network-pill" id="network-info" type="button">
+            <span>Testnet unavailable</span>
+            <strong>Demo mode</strong>
+          </button>
+        </div>
+
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <h1 id="hero-title">Markets that<br /><em>resolve themselves.</em></h1>
+            <p>
+              Stake on real-world outcomes. Ritual Scheduler and TEE-powered oracles settle every
+              market autonomously — no admin, no backend, no trust required.
+            </p>
+            <div class="hero-actions">
+              <a class="button button-primary" href="#markets">
+                Explore markets <span aria-hidden="true">↘</span>
+              </a>
+              <button class="button button-text" id="create-market-button" type="button">
+                Create a market <span aria-hidden="true">＋</span>
+              </button>
+            </div>
+          </div>
+
+          <article class="spotlight-card" aria-label="Featured ETH market">
+            <div class="spotlight-head">
+              <div class="asset-icon eth-icon" aria-hidden="true">◆</div>
+              <div>
+                <span class="overline">Featured market</span>
+                <span class="market-id">Market #01</span>
+              </div>
+              <span class="state-badge state-open"><i></i> Open</span>
+            </div>
+
+            <h2>Will ETH/USD be at least <span>$4,000</span> when this market resolves?</h2>
+
+            <div class="probability-row">
+              <div>
+                <span class="overline">Market probability</span>
+                <strong id="hero-probability">63%</strong>
+              </div>
+              <div class="probability-copy">
+                <span>YES</span>
+                <span>NO</span>
+              </div>
+            </div>
+            <div class="probability-track" aria-hidden="true">
+              <span id="hero-probability-bar"></span>
+            </div>
+
+            <div class="spotlight-metrics">
+              <div><span>Pool</span><strong id="hero-pool">12.40 RITUAL</strong></div>
+              <div><span>Resolves in</span><strong id="hero-countdown">03:59</strong></div>
+              <div><span>Oracle</span><strong><i class="verified">✓</i> TEE verified</strong></div>
+            </div>
+
+            <div class="bet-buttons">
+              <button class="bet-button bet-yes" type="button" data-bet="yes" data-market="1">
+                <span>Bet YES</span><strong id="hero-yes-price">63¢</strong>
+              </button>
+              <button class="bet-button bet-no" type="button" data-bet="no" data-market="1">
+                <span>Bet NO</span><strong id="hero-no-price">37¢</strong>
+              </button>
+            </div>
+          </article>
+        </div>
+
+        <div class="protocol-stats" aria-label="Protocol demo statistics">
+          <div><span>Total demo volume</span><strong>84.20 <small>RITUAL</small></strong></div>
+          <div><span>Active markets</span><strong id="active-market-count">02</strong></div>
+          <div><span>Autonomous resolutions</span><strong>100<small>%</small></strong></div>
+          <div><span>Backend dependencies</span><strong>00</strong></div>
+        </div>
+      </section>
+
+      <section class="markets-section shell" id="markets" aria-labelledby="markets-title">
+        <div class="section-heading">
+          <div>
+            <span class="section-index">01 / Markets</span>
+            <h2 id="markets-title">What will happen next?</h2>
+          </div>
+          <div class="filter-tabs" role="group" aria-label="Filter markets">
+            <button class="filter-tab active" type="button" data-filter="all">All</button>
+            <button class="filter-tab" type="button" data-filter="open">Open</button>
+            <button class="filter-tab" type="button" data-filter="scheduled">Scheduled</button>
+            <button class="filter-tab" type="button" data-filter="resolved">Resolved</button>
+          </div>
+        </div>
+
+        <div class="market-grid" id="market-grid"></div>
+      </section>
+
+      <section class="mechanism shell" id="how-it-works" aria-labelledby="mechanism-title">
+        <div class="section-heading mechanism-heading">
+          <div>
+            <span class="section-index">02 / Autonomous resolution</span>
+            <h2 id="mechanism-title">A market with no operator.</h2>
+          </div>
+          <p>
+            One transaction creates the market and books its resolution. From that moment, the rule
+            is immutable and the execution path is public.
+          </p>
+        </div>
+
+        <div class="mechanism-flow">
+          <article class="flow-card">
+            <span class="flow-number">01</span>
+            <div class="flow-icon" aria-hidden="true">⌁</div>
+            <h3>Market created</h3>
+            <p>Question, oracle endpoint, target, comparator and deadlines are fixed on-chain.</p>
+            <code>createMarket(rule)</code>
+          </article>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <article class="flow-card highlighted">
+            <span class="flow-number">02</span>
+            <div class="flow-icon" aria-hidden="true">◫</div>
+            <h3>Scheduler wakes</h3>
+            <p>Ritual calls the contract at the exact resolution block, with three booked attempts.</p>
+            <code>onScheduledResolve()</code>
+          </article>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <article class="flow-card">
+            <span class="flow-number">03</span>
+            <div class="flow-icon" aria-hidden="true">◇</div>
+            <h3>TEE reads oracle</h3>
+            <p>A selected secure executor fetches the configured source and extracts one value.</p>
+            <code>HTTP 0x0801 · jq 0x0803</code>
+          </article>
+          <span class="flow-arrow" aria-hidden="true">→</span>
+          <article class="flow-card">
+            <span class="flow-number">04</span>
+            <div class="flow-icon" aria-hidden="true">✓</div>
+            <h3>Winners claim</h3>
+            <p>The contract compares the result and unlocks proportional, pull-based payouts.</p>
+            <code>stake × pool ÷ winners</code>
+          </article>
+        </div>
+
+        <div class="contract-strip">
+          <div>
+            <span class="overline">Contract status</span>
+            <strong>Locally verified</strong>
+          </div>
+          <div><span>Tests</span><strong>31 / 31</strong></div>
+          <div><span>Coverage</span><strong>100%</strong></div>
+          <div><span>Live address</span><strong class="pending-value">Pending testnet</strong></div>
+          <a href="https://github.com/cozfuttu/ritual-chain-workshop-2/pull/2" target="_blank" rel="noreferrer">
+            Review source <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer shell">
+      <a class="brand footer-brand" href="#top">
+        <span class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span>Ritual<span class="brand-muted">Predict</span></span>
+      </a>
+      <p>Workshop #2 · Autonomous prediction markets on Ritual Chain.</p>
+      <div>
+        <a href="https://github.com/Annadd-coder/ritual-chain-workshop-2" target="_blank" rel="noreferrer">GitHub</a>
+        <a href="https://docs.ritualfoundation.org" target="_blank" rel="noreferrer">Ritual docs</a>
+      </div>
+    </footer>
+
+    <dialog class="modal" id="bet-modal" aria-labelledby="bet-modal-title">
+      <form method="dialog" class="modal-card" id="bet-form">
+        <button class="modal-close" value="cancel" aria-label="Close dialog">×</button>
+        <span class="modal-kicker">Demo transaction</span>
+        <h2 id="bet-modal-title">Bet YES</h2>
+        <p id="bet-market-question"></p>
+
+        <label class="amount-label" for="bet-amount">Amount</label>
+        <div class="amount-input-wrap">
+          <input id="bet-amount" name="amount" type="number" min="0.1" step="0.1" value="1.0" required />
+          <span>RITUAL</span>
+        </div>
+        <div class="amount-presets" aria-label="Quick amount selection">
+          <button type="button" data-amount="0.5">0.5</button>
+          <button type="button" data-amount="1">1.0</button>
+          <button type="button" data-amount="2.5">2.5</button>
+          <button type="button" data-amount="5">5.0</button>
+        </div>
+        <div class="trade-preview">
+          <div><span>Position</span><strong id="bet-side-preview">YES</strong></div>
+          <div><span>Network</span><strong>Demo simulation</strong></div>
+          <div><span>Gas</span><strong>0 RITUAL</strong></div>
+        </div>
+        <button class="button button-primary modal-submit" id="confirm-bet" value="default" type="submit">
+          Place demo bet
+        </button>
+        <small>No wallet transaction will be sent while Ritual testnet is unavailable.</small>
+      </form>
+    </dialog>
+
+    <dialog class="modal" id="create-modal" aria-labelledby="create-modal-title">
+      <form method="dialog" class="modal-card create-card" id="create-form">
+        <button class="modal-close" value="cancel" aria-label="Close dialog">×</button>
+        <span class="modal-kicker">Workshop playground</span>
+        <h2 id="create-modal-title">Create a demo market</h2>
+        <p>Preview the exact immutable rule that would be scheduled on-chain.</p>
+
+        <label for="market-question">Question</label>
+        <input id="market-question" name="question" value="Will BTC/USD close above $100,000 this week?" required />
+        <div class="form-grid">
+          <label>
+            Target value
+            <input name="target" type="number" min="1" value="100000" required />
+          </label>
+          <label>
+            Comparator
+            <select name="comparator">
+              <option value="≥">Greater or equal (≥)</option>
+              <option value=">">Greater than (&gt;)</option>
+              <option value="≤">Less or equal (≤)</option>
+              <option value="<">Less than (&lt;)</option>
+            </select>
+          </label>
+        </div>
+        <label>
+          Oracle endpoint
+          <input name="oracle" type="url" value="https://oracle.example/api/btc-usd" required />
+        </label>
+        <div class="rule-preview">
+          <span>Scheduled rule</span>
+          <code>price <b id="rule-comparator">≥</b> <b id="rule-target">100000</b> · 3 attempts</code>
+        </div>
+        <button class="button button-primary modal-submit" value="default" type="submit">Create demo market</button>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite">
+      <span class="toast-icon">✓</span>
+      <div><strong id="toast-title">Demo bet placed</strong><p id="toast-copy">The market probability has been updated locally.</p></div>
+    </div>
+  </body>
+</html>

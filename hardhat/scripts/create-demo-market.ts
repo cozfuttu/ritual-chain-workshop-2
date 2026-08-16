@@ -2,7 +2,7 @@
  * Create the preset workshop market: betting open ~3 minutes, automatic resolution
  * ~1 minute later.
  *
- *   PREDICT_ADDRESS=0x... ORACLE_URL=https://<tunnel>/api/oracle/eth \
+ *   PREDICT_ADDRESS=0x... ORACLE_URL=https://<public-oracle>/eth \
  *     npx hardhat run scripts/create-demo-market.ts
  *
  * Optional: QUESTION, JSON_PATH, TARGET, COMPARATOR (gt|gte|lt|lte),
@@ -14,14 +14,19 @@ import { connectRitual, explorerTx } from "./ritual.ts";
 const address = process.env.PREDICT_ADDRESS;
 if (!address) throw new Error("Set PREDICT_ADDRESS to the deployed RitualPredict address.");
 
-const oracleUrl = process.env.ORACLE_URL ?? DEMO_MARKET.oracleUrl;
+const oracleUrl = process.env.ORACLE_URL;
+if (!oracleUrl) {
+  throw new Error(
+    "Set ORACLE_URL to a public endpoint that returns the market's JSON value.",
+  );
+}
 if (!oracleUrl.startsWith("https://") && !oracleUrl.startsWith("http://")) {
   throw new Error("ORACLE_URL must be an http(s) URL reachable from the public internet.");
 }
 if (oracleUrl.includes("localhost") || oracleUrl.includes("127.0.0.1")) {
   throw new Error(
     "The oracle URL is fetched by a TEE executor in the cloud, so localhost will never " +
-      "resolve. Expose the demo oracle with a tunnel (see README) and pass that URL.",
+      "resolve. Pass an endpoint reachable from the public internet.",
   );
 }
 

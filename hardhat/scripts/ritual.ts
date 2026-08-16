@@ -3,7 +3,7 @@
  * block-time measurement taken from the live chain.
  */
 import { network } from "hardhat";
-import { formatEther } from "viem";
+import { formatEther, type PublicClient } from "viem";
 
 /** Canonical Ritual Chain addresses. Mirrors contracts/ritual/RitualChain.sol. */
 export const RITUAL = {
@@ -87,7 +87,7 @@ export async function connectRitual() {
  * `block.timestamp` inside Solidity.
  */
 export async function measureBlockTimeMs(
-  publicClient: Awaited<ReturnType<typeof connectRitual>>["publicClient"],
+  publicClient: PublicClient,
   sample = 200,
 ): Promise<number> {
   const latest = await publicClient.getBlockNumber();

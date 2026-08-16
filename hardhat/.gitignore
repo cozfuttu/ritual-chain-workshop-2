@@ -16,6 +16,9 @@
 # Typechain output
 /types
 
+# Generated consumer ABI
+/generated
+
 # Environment files
 .env
 .env.*
