@@ -14,11 +14,9 @@ export const OUTCOME = ["Unresolved", "YES", "NO"] as const;
 
 /**
  * The preset workshop market: short enough to demo end-to-end in a few minutes.
- * Mirrors DEMO_MARKET in web/src/lib/presets.ts.
  */
 export const DEMO_MARKET = {
   question: "Will ETH/USD be at least $4,000 when this market resolves?",
-  oracleUrl: "http://localhost:3000/api/oracle/eth",
   jsonPath: ".price",
   target: 4000,
   comparator: "gte",

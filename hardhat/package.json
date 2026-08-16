@@ -1,7 +1,22 @@
 {
-  "name": "hardhat",
+  "name": "ritual-predict-contracts",
   "version": "1.0.0",
+  "private": true,
+  "description": "Self-resolving binary prediction markets on Ritual Chain",
   "type": "module",
+  "packageManager": "pnpm@11.9.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "hardhat build",
+    "typecheck": "tsc --noEmit",
+    "test": "hardhat test",
+    "test:solidity": "hardhat test solidity",
+    "test:node": "hardhat test nodejs",
+    "coverage": "hardhat test --coverage",
+    "check": "pnpm run build && pnpm run typecheck && pnpm run test"
+  },
   "devDependencies": {
     "@nomicfoundation/hardhat-ignition": "^3.1.8",
     "@nomicfoundation/hardhat-toolbox-viem": "^5.0.7",

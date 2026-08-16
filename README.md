@@ -47,10 +47,10 @@ closes at a _block_. That way "betting is closed" and "the Scheduler woke us" ca
 whatever the chain's block time does. `createMarket` takes human durations in seconds and converts
 them using the `blockTimeMs` fixed at deployment. Nothing on-chain reads `block.timestamp`.
 
-**On Ritual Chain, `block.timestamp` is Unix milliseconds** (≈`1.786e12`), not seconds — verified
-against the live chain, not assumed. That is a good reason to avoid it entirely, which this contract
-does. Measured block time was ≈195 ms when this was written; run
-`npx hardhat run scripts/block-time.ts` to check it for yourself.
+**Block cadence is measured, not assumed.** Ritual's cadence can change, so the deployment script
+samples recent blocks and stores the result in `blockTimeMs`. Duration conversion rounds up to avoid
+shortening a promised window. Run `npx hardhat run scripts/block-time.ts` immediately before a
+deployment to inspect the current network.
 
 **A failed oracle read is never a NO.** `onScheduledResolve` treats a precompile failure, a non-200
 response, an undecodable envelope, an executor error message, and an unparseable body all as
@@ -82,16 +82,36 @@ takes their stake back.
 
 ## Prerequisites
 
-- Node.js 20+ and `pnpm`
+- Node.js 22+ and `pnpm` 11
 - A wallet with testnet RITUAL from <https://faucet.ritualfoundation.org>
 
 ## Setup
 
 ```bash
 cd hardhat
-pnpm install
 cp .env.example .env
+pnpm install --frozen-lockfile
+pnpm exec hardhat build
+pnpm exec tsc --noEmit
+pnpm exec hardhat test
 ```
+
+The suite runs locally against mocks installed at Ritual's canonical addresses: 29 Solidity tests
+cover contract behavior and two viem tests cover complete user flows. No wallet or network access is
+needed for tests.
+
+To deploy, put a faucet-funded testnet private key in `hardhat/.env`, measure the current block time,
+then run `pnpm exec hardhat run scripts/deploy.ts --network ritual`. The script prints the deployed
+address and the exact next command for creating a market with a public oracle URL.
+
+### Testnet availability
+
+Live deployment is an optional final integration check, not a prerequisite for reviewing the
+implementation. If Ritual's public testnet or RPC is temporarily unavailable, do not replace the
+measured block time with a guess and do not interpret the outage as a contract failure. Submit the
+reproducible local verification instead, record the unavailable RPC check, and rerun `block-time.ts`
+before deploying when service returns. The exact evidence for this submission is in
+[VERIFICATION.md](VERIFICATION.md).
 
 ---
 
@@ -100,6 +120,9 @@ cp .env.example .env
 Intentionally not included: an AMM, an order book, an order-matching engine, governance, a separate
 ERC-20, a centralized resolver, or an upgrade proxy. Staking uses the chain's native asset and the
 betting model is plain pari-mutuel: two running totals and one mapping per side.
+
+This is workshop software, not an audit. The oracle trust model and production hardening gaps are
+documented in [SECURITY.md](SECURITY.md).
 
 ## Reference
 

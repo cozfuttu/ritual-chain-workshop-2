@@ -88,15 +88,13 @@ console.log(`Execution balance: ${ritual(executionBalance)} (locked until block 
 
 console.log("");
 console.log("── Next steps ────────────────────────────────────────────");
-console.log("1. Expose the demo oracle publicly (the TEE executor cannot reach localhost):");
-console.log("     cd web && pnpm dev");
-console.log("     cloudflared tunnel --url http://localhost:3000");
-console.log("2. Put these in web/.env.local:");
-console.log(`     NEXT_PUBLIC_PREDICT_ADDRESS=${predict.address}`);
-console.log("     NEXT_PUBLIC_DEMO_ORACLE_URL=https://<your-tunnel>/api/oracle/eth");
-console.log("3. Create the demo market from the UI, or:");
+console.log("1. Choose a public HTTP(S) oracle that returns a numeric JSON field.");
+console.log("   The TEE executor cannot reach localhost.");
+console.log("2. Save the deployment address in hardhat/.env:");
+console.log(`     PREDICT_ADDRESS=${predict.address}`);
+console.log("3. Create the demo market:");
 console.log(`     PREDICT_ADDRESS=${predict.address} \\`);
-console.log("     ORACLE_URL=https://<your-tunnel>/api/oracle/eth \\");
+console.log("     ORACLE_URL=https://<your-oracle>/eth \\");
 console.log("     npx hardhat run scripts/create-demo-market.ts");
 
 await connection.close();

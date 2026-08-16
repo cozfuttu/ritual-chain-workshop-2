@@ -1,5 +1,12 @@
 import hardhatToolboxViemPlugin from "@nomicfoundation/hardhat-toolbox-viem";
 import { configVariable, defineConfig } from "hardhat/config";
+import { existsSync } from "node:fs";
+import { loadEnvFile } from "node:process";
+
+// Keep the workshop's copy-to-.env setup functional without an extra dotenv
+// dependency. Explicit shell variables still win because loadEnvFile doesn't
+// overwrite values already present in process.env.
+if (existsSync(".env")) loadEnvFile(".env");
 
 export default defineConfig({
   plugins: [hardhatToolboxViemPlugin],
@@ -36,8 +43,10 @@ export default defineConfig({
       type: "http",
       chainType: "l1",
       chainId: 1979,
-      url: "https://rpc.ritualfoundation.org",
-      accounts: [configVariable("DEPLOYER_PRIVATE_KEY")],
+      url: configVariable("RITUAL_RPC_URL", {
+        default: "https://rpc.ritualfoundation.org",
+      }),
+      accounts: [configVariable("RITUAL_PRIVATE_KEY")],
     },
   },
 });
