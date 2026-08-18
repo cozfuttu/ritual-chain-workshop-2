@@ -93,6 +93,50 @@ pnpm install
 cp .env.example .env
 ```
 
+```bash
+cd web
+pnpm install
+cp .env.example .env.local
+```
+
+## Run it end to end
+
+```bash
+# 1. contracts
+cd hardhat
+npx hardhat test                                  # 46 Solidity + 2 TypeScript tests
+npx hardhat run scripts/deploy.ts                 # deploys and prepays execution fees
+npx hardhat run scripts/export-abi.ts             # refresh the frontend ABI
+```
+
+```bash
+# 2. the oracle, exposed to the internet
+cd web
+pnpm dev                                          # http://localhost:3000
+cloudflared tunnel --url http://localhost:3000    # in a second terminal
+```
+
+The oracle URL has to be public. `0x0801` is executed by a TEE executor in the
+cloud, so it reaches your machine over the open internet or not at all, and a
+`localhost` URL fails all three attempts and lands the market in `Invalid`.
+
+```bash
+# 3. point the UI at both, in web/.env.local
+NEXT_PUBLIC_PREDICT_ADDRESS=0x...                 # printed by deploy.ts
+NEXT_PUBLIC_DEMO_ORACLE_URL=https://<tunnel>/api/oracle/eth
+```
+
+Create the market from the UI, or from the CLI:
+
+```bash
+cd hardhat
+PREDICT_ADDRESS=0x... ORACLE_URL=https://<tunnel>/api/oracle/eth   npx hardhat run scripts/create-demo-market.ts
+```
+
+Then place bets and wait. Betting closes at `closeBlock`, the Scheduler fires at
+`resolveBlock`, and the market settles with no further input. `scripts/status.ts`
+prints the live state of every market if you would rather watch from a terminal.
+
 ---
 
 ## Scope
