@@ -205,7 +205,63 @@ contract RitualPredict {
     function createMarket(
         NewMarket calldata p
     ) external returns (uint256 marketId) {
-        // we'll fill this up
+        if (
+            bytes(p.question).length == 0 ||
+            bytes(p.oracleUrl).length == 0 ||
+            bytes(p.jsonPath).length == 0
+        ) revert EmptyString();
+        // Each leg is bounded before they are added, so an absurd argument reverts with
+        // BadDuration rather than an arithmetic panic from the sum.
+        if (
+            p.bettingSeconds < MIN_BETTING_SECONDS ||
+            p.resolveDelaySeconds < MIN_RESOLVE_DELAY_SECONDS ||
+            p.bettingSeconds > MAX_MARKET_SECONDS ||
+            p.resolveDelaySeconds > MAX_MARKET_SECONDS ||
+            p.bettingSeconds + p.resolveDelaySeconds > MAX_MARKET_SECONDS
+        ) revert BadDuration();
+
+        marketId = ++marketCount;
+
+        // resolveBlock is derived from closeBlock, not from block.number, so the two
+        // can never round to the same block and wake the Scheduler on an open market.
+        uint64 closeBlock = uint64(
+            block.number + _secondsToBlocks(p.bettingSeconds)
+        );
+        uint64 resolveBlock = uint64(
+            closeBlock + _secondsToBlocks(p.resolveDelaySeconds)
+        );
+
+        Market storage m = _markets[marketId];
+        m.id = marketId;
+        m.creator = msg.sender;
+        m.question = p.question;
+        m.oracleUrl = p.oracleUrl;
+        m.jsonPath = p.jsonPath;
+        m.target = p.target;
+        m.comparator = p.comparator;
+        m.closeBlock = closeBlock;
+        m.resolveBlock = resolveBlock;
+        m.state = MarketState.Open;
+
+        // Every retry is booked here, so nothing outside the contract has to remember
+        // that this market needs resolving.
+        m.scheduleId = _scheduleResolution(marketId, resolveBlock);
+
+        emit MarketCreated(
+            marketId,
+            msg.sender,
+            p.question,
+            closeBlock,
+            resolveBlock,
+            m.scheduleId
+        );
+        emit ResolutionRuleSet(
+            marketId,
+            p.oracleUrl,
+            p.jsonPath,
+            p.target,
+            p.comparator
+        );
     }
 
     function bet(uint256 marketId, bool isYes) external payable {
@@ -237,7 +293,53 @@ contract RitualPredict {
         uint256 executionIndex,
         uint256 marketId
     ) external {
-        // we'll fill this up
+        if (msg.sender != RitualChain.SCHEDULER) revert OnlyScheduler();
+
+        Market storage m = _markets[marketId];
+        // Unknown market, already finished, or the Scheduler fired early: return
+        // instead of reverting, so a stray execution cannot undo the attempt counter.
+        if (m.closeBlock == 0) return;
+        if (m.state == MarketState.Resolved || m.state == MarketState.Invalid)
+            return;
+        if (block.number < m.resolveBlock) return;
+
+        uint8 attempt = ++m.attempts;
+        m.state = MarketState.Resolving;
+
+        address executor = _pickExecutor(marketId, executionIndex);
+        emit ResolutionAttempted(marketId, attempt, executor);
+        if (executor == address(0)) {
+            _fail(m, marketId, attempt, "no HTTP executor available");
+            return;
+        }
+
+        (bool ok, uint256 observed, string memory reason) = _readOracle(
+            m,
+            executor
+        );
+        if (!ok) {
+            _fail(m, marketId, attempt, reason);
+            return;
+        }
+
+        Outcome outcome = _compare(observed, m.target, m.comparator)
+            ? Outcome.Yes
+            : Outcome.No;
+        m.observedValue = observed;
+        m.outcome = outcome;
+        emit MarketResolved(marketId, outcome, observed);
+
+        // Pari-mutuel has no denominator when nobody backed the winning answer. The
+        // outcome still stands; the market just pays everyone back instead.
+        if ((outcome == Outcome.Yes ? m.totalYes : m.totalNo) == 0) {
+            _invalidate(m, marketId, "no stakes on the winning side");
+        } else {
+            m.state = MarketState.Resolved;
+        }
+
+        // The remaining booked executions are now pointless. The callback is
+        // idempotent, so a failed cancel is harmless.
+        try IScheduler(RitualChain.SCHEDULER).cancel(m.scheduleId) {} catch {}
     }
 
     /// A failed oracle read is never interpreted as NO. Once the booked attempts are
@@ -377,7 +479,52 @@ contract RitualPredict {
         Market storage m,
         address executor
     ) private returns (bool ok, uint256 value, string memory reason) {
-        // we'll fill this up
+        // 13-field HTTP request layout. Secrets, response encryption and dKMS all stay
+        // empty: this reads one public endpoint and wants the body in the clear.
+        bytes memory request = abi.encode(
+            executor,
+            new bytes[](0), // encryptedSecrets
+            HTTP_TTL_BLOCKS,
+            new bytes[](0), // secretSignatures
+            bytes(""), // userPublicKey
+            m.oracleUrl,
+            RitualChain.HTTP_GET,
+            new string[](0), // headerKeys
+            new string[](0), // headerValues
+            bytes(""), // body — GET has none
+            uint256(0), // dkmsKeyIndex
+            uint8(0), // dkmsKeyFormat
+            false // piiEnabled
+        );
+
+        (bool called, bytes memory raw) = RitualChain.HTTP_PRECOMPILE.call(
+            request
+        );
+        if (!called) return (false, 0, "HTTP precompile rejected the request");
+
+        // Decoded through `try` so malformed bytes surface as a failed attempt rather
+        // than reverting the execution and rolling back the attempt counter.
+        uint16 status;
+        bytes memory body;
+        string memory errorMessage;
+        try this.decodeHttpResponse(raw) returns (
+            uint16 status_,
+            bytes memory body_,
+            string memory errorMessage_
+        ) {
+            (status, body, errorMessage) = (status_, body_, errorMessage_);
+        } catch {
+            return (false, 0, "malformed HTTP response");
+        }
+
+        if (bytes(errorMessage).length > 0) return (false, 0, errorMessage);
+        if (status != 200) return (false, 0, "oracle did not return 200");
+        if (body.length == 0) return (false, 0, "empty oracle response");
+
+        (bool parsed, uint256 parsedValue) = _jqUint(m.jsonPath, string(body));
+        if (!parsed) return (false, 0, "jq could not parse a uint256");
+
+        return (true, parsedValue, "");
     }
 
     /**
@@ -420,7 +567,25 @@ contract RitualPredict {
         uint256 marketId,
         uint256 executionIndex
     ) private view returns (address) {
-        // we'll fill this up
+        // block.number is in the seed so each attempt draws independently. It does not
+        // exclude the executor that just failed, only stop it being picked every time.
+        uint256 seed = uint256(
+            keccak256(abi.encodePacked(marketId, executionIndex, block.number))
+        );
+
+        try
+            ITEEServiceRegistry(RitualChain.TEE_SERVICE_REGISTRY)
+                .pickServiceByCapability(
+                    RitualChain.CAPABILITY_HTTP_CALL,
+                    true,
+                    seed,
+                    EXECUTOR_PROBES
+                )
+        returns (address teeAddress, bool found) {
+            return found ? teeAddress : address(0);
+        } catch {
+            return address(0);
+        }
     }
 
     // ────────────────────── Ritual: scheduling ───────────────────────────
@@ -429,7 +594,32 @@ contract RitualPredict {
         uint256 marketId,
         uint64 resolveBlock
     ) private returns (uint256 callId) {
-        // we'll fill this up
+        // The Scheduler overwrites calldata bytes 4-35 with the real executionIndex,
+        // so the first argument only has to hold the slot open.
+        bytes memory data = abi.encodeWithSelector(
+            this.onScheduledResolve.selector,
+            uint256(0),
+            marketId
+        );
+
+        // Headroom over the current base fee, floored so a quiet chain cannot book an
+        // execution at a fee no builder will pick up.
+        uint256 maxFeePerGas = block.basefee * 2;
+        if (maxFeePerGas < MIN_MAX_FEE_PER_GAS)
+            maxFeePerGas = MIN_MAX_FEE_PER_GAS;
+
+        callId = IScheduler(RitualChain.SCHEDULER).schedule(
+            data,
+            RESOLVE_GAS_LIMIT,
+            uint32(resolveBlock),
+            MAX_ATTEMPTS,
+            RETRY_INTERVAL_BLOCKS,
+            SCHEDULER_TTL_BLOCKS,
+            maxFeePerGas,
+            0, // maxPriorityFeePerGas
+            0, // value — onScheduledResolve is not payable
+            address(this) // payer — this contract's RitualWallet balance
+        );
     }
 
     // ────────────────────────────── Helpers ──────────────────────────────
