@@ -101,6 +101,20 @@ cp .env.example .env.local
 
 ## Run it end to end
 
+The whole lifecycle runs locally, with no testnet and no funded account. The Ritual
+precompiles and system contracts are mocked and etched at their canonical addresses,
+so a market is created, bet on, resolved by the Scheduler callback and paid out, and
+the refund path is exercised too:
+
+```bash
+cd hardhat
+npx hardhat run scripts/demo-local.ts
+```
+
+That covers everything except whether the real precompiles agree with the mocks, which
+needs a live chain. The rest of this section is that live path.
+
+
 ```bash
 # 1. contracts
 cd hardhat

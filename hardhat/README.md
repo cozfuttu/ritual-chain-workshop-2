@@ -19,6 +19,7 @@ scripts/
   fund.ts                    top up the prepaid execution balance
   status.ts                  live state of every market
   create-demo-market.ts      create the preset market from the CLI
+  demo-local.ts              whole market lifecycle on a local node, no testnet
   export-abi.ts              copy the compiled ABI into the frontend
 ```
 
@@ -31,6 +32,7 @@ npx hardhat test                                # 46 Solidity + 2 TypeScript tes
 npx hardhat test solidity                       # Solidity only
 npx hardhat build                               # compile
 
+npx hardhat run scripts/demo-local.ts           # full lifecycle locally, no testnet needed
 npx hardhat run scripts/block-time.ts           # measure block time
 npx hardhat run scripts/deploy.ts               # deploy to Ritual Chain
 PREDICT_ADDRESS=0x... npx hardhat run scripts/status.ts
